@@ -12,9 +12,15 @@ from unfold.admin import ModelAdmin, TabularInline, StackedInline
 from unfold.contrib.forms.widgets import ArrayWidget, UnfoldAdminSelectWidget
 from unfold.decorators import action
 
-from .models import ServicePriceRule, Tenancy, TenancyTenant, TenancyService
+from .models import (
+    ServicePriceRule,
+    Tenancy,
+    TenancyMeter,
+    TenancyTenant,
+    TenancyService,
+)
 from .services.tenancy import officialize_tenancy
-from properties.models import Room
+from properties.models import Room, RoomMeter
 from core.widgets import ThousandsInput, LocalizedDateInputWidget
 
 
@@ -93,9 +99,83 @@ class TenancyTenantInline(TabularInline):
         js = ("admin/js/tenancy_tenant_inline.js",)
 
 
+class TenancyMeterInlineForm(forms.ModelForm):
+    class Meta:
+        model = TenancyMeter
+        fields = ["meter", "meter_reading"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["meter"].queryset = RoomMeter.objects.all()
+
+
+class TenancyMeterInlineFormSet(forms.models.BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+
+        if any(self.errors):
+            return
+
+        room_id = self.data.get("room")
+        if not room_id:
+            room_id = getattr(self.instance, "room_id", None)
+        try:
+            room = Room.objects.get(pk=room_id)
+        except (Room.DoesNotExist, ValueError, TypeError):
+            return
+
+        room_meters = RoomMeter.objects.filter(room=room)
+        seen_meter_ids = set()
+
+        for form in self.forms:
+            if self.can_delete and self._should_delete_form(form):
+                continue
+            if not form.cleaned_data:
+                continue
+
+            data = form.cleaned_data
+            meter = data.get("meter")
+            if not meter:
+                continue
+
+            if meter not in room_meters:
+                form.add_error(
+                    "meter",
+                    ValidationError("This meter does not belong to the selected room."),
+                )
+            else:
+                if meter.pk in seen_meter_ids:
+                    form.add_error(
+                        "meter",
+                        ValidationError(
+                            "This meter has already been selected " "in another line."
+                        ),
+                    )
+                else:
+                    seen_meter_ids.add(meter.pk)
+
+        if len(seen_meter_ids) < len(room_meters):
+            raise ValidationError("All room meters must be assigned to the tenancy.")
+
+
+class TenancyMeterInline(TabularInline):
+    model = TenancyMeter
+    form = TenancyMeterInlineForm
+    formset = TenancyMeterInlineFormSet
+    extra = 0
+    fields = ["meter", "meter_reading"]
+    show_change_link = True
+    show_title = False
+
+    template_before = "admin/tenancy/tenancy_meter_placeholder.html"
+
+    class Media:
+        css = {"all": ("admin/css/tenancy_meter_inline.css",)}
+
+
 class TenancyServiceInlineForm(forms.ModelForm):
     show_required = (
-        "water_number_start_reading",
         "parking_price",
         "internet_price",
         "laundry_price",
@@ -173,14 +253,6 @@ class TenancyServiceInlineForm(forms.ModelForm):
                     f"{label} price is required.",
                 )
 
-        room = tenancy.room if tenancy and tenancy.room_id else None
-        if room and room.has_water_meter:
-            if cleaned_data.get("water_number_start_reading") is None:
-                self.add_error(
-                    "water_number_start_reading",
-                    "Water number start reading is required.",
-                )
-
         return cleaned_data
 
 
@@ -207,8 +279,8 @@ class TenancyServiceInline(StackedInline):
             {
                 "fields": [
                     "rent_price",
-                    ("electricity_price", "electricity_number_start_reading"),
-                    ("water_price", "water_number_start_reading"),
+                    "electricity_price",
+                    "water_price",
                 ]
             },
         ),
@@ -259,19 +331,6 @@ class TenancyServiceInline(StackedInline):
 
             for item in options["fields"]:
                 if isinstance(item, (tuple, list)):
-                    # Replace water_price field with water_price_display field for official tenancy
-                    if "water_price" in item:
-                        if tenancy_service.is_water_flat_fee:
-                            item = "water_price_display"
-                        else:
-                            item = tuple(
-                                (
-                                    "water_price_display"
-                                    if field == "water_price"
-                                    else field
-                                )
-                                for field in item
-                            )
                     # Skip laundry, internet, and cleaner fields if the service is not available
                     if "laundry" in item and not tenancy_service.laundry:
                         item = ("laundry",)
@@ -279,9 +338,16 @@ class TenancyServiceInline(StackedInline):
                         item = ("internet",)
                     if "cleaner" in item and not tenancy_service.cleaner:
                         item = ("cleaner",)
-                # Skip parking_price field if there are no vehicle plate numbers
-                elif item == "parking_price" and not obj.vehicle_plate_numbers:
-                    continue
+                else:
+                    # Replace water_price field with water_price_display field for official tenancy
+                    if item == "water_price":
+                        item = (
+                            "is_water_flat_fee",
+                            "water_price_display",
+                        )
+                    # Skip parking_price field if there are no vehicle plate numbers
+                    elif item == "parking_price" and not obj.vehicle_plate_numbers:
+                        continue
 
                 fields.append(item)
 
@@ -325,8 +391,10 @@ class RoomSelectWidget(UnfoldAdminSelectWidget):
         )
 
         room = getattr(value, "instance", None)
-
         if room:
+            option["attrs"]["data-room-meters-url"] = reverse(
+                "properties:room-meters", kwargs={"pk": room.pk}
+            )
             option["attrs"]["data-has-water-meter"] = str(room.has_water_meter).lower()
 
         return option
@@ -365,6 +433,7 @@ class TenancyAdmin(ModelAdmin):
     form = TenancyForm
     inlines = [
         TenancyTenantInline,
+        TenancyMeterInline,
         TenancyServiceInline,
     ]
     list_display = (
@@ -460,6 +529,30 @@ class TenancyAdmin(ModelAdmin):
                 "internet_price": rule.internet_price,
                 "cleaner_price": rule.cleaner_price,
             }
+        )
+
+    def save_formset(self, request, form, formset, change):
+        if formset.model is TenancyMeter and change:
+            # When the selected Room changes, JavaScript replaces all meter forms
+            # with new extra forms and resets INITIAL_FORMS to 0.
+            #
+            # Django therefore treats these forms as entirely new records and
+            # does not automatically delete the existing TenancyMeter records.
+            # Delete the old records first so that only meters belonging to the
+            # newly selected Room remain after saving.
+            #
+            # If the Room has not changed, INITIAL_FORMS retains its original
+            # value, allowing Django to update existing meter readings normally.
+            if formset.initial_form_count() == 0:
+                TenancyMeter.objects.filter(tenancy=form.instance).delete()
+
+        # Let Django handle the normal formset save process, including creating
+        # the replacement TenancyMeter records when the Room has changed.
+        super().save_formset(
+            request,
+            form,
+            formset,
+            change,
         )
 
     actions_submit_line = ["changeform_officialize_tenancy_action"]

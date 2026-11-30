@@ -1,6 +1,8 @@
 import uuid
 from django.db import models
+from django.utils import timezone
 from contracts.models import Tenancy
+from properties.models import RoomMeter
 from tenants.models import Tenant
 
 
@@ -92,3 +94,21 @@ class TenancyVehiclePeriod(models.Model):
 
     def __str__(self):
         return f"Tenancy Vehicle Period ({self.id})"
+
+
+class MeterLog(models.Model):
+    class Meta:
+        verbose_name_plural = "Meter Logs"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    meter = models.ForeignKey(
+        RoomMeter,
+        on_delete=models.CASCADE,
+        help_text="Đồng hồ",
+    )
+    meter_reading = models.PositiveIntegerField(help_text="Chỉ số đồng hồ")
+    created_at = models.DateField(default=timezone.now, help_text="Ngày tạo")
+    note = models.TextField(help_text="Ghi chú", null=True, blank=True)
+
+    def __str__(self):
+        return f"Meter Log ({self.id})"

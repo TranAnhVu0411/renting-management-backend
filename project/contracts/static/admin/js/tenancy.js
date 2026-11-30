@@ -47,7 +47,7 @@
             requestController = new AbortController();
 
             const url = urlTemplate.replace(
-                "ROOM_ID_PLACEHOLDER",
+                "00000000-0000-0000-0000-000000000000",
                 encodeURIComponent(roomId)
             );
 
@@ -256,9 +256,288 @@
         );
     }
 
+    function initTenancyMeterInline() {
+        const roomInput = document.getElementById("id_room");
+        const table = document.querySelector("#meters-data");
+        const totalForms = document.querySelector(
+            "#id_meters-TOTAL_FORMS"
+        );
+        const initialForms = document.querySelector(
+            "#id_meters-INITIAL_FORMS"
+        );
+
+        if (!roomInput || !table || !totalForms) {
+            return;
+        }
+
+        const emptyForm = table.querySelector(
+            "tbody.template.empty-form"
+        );
+
+        if (!emptyForm) {
+            console.error("TenancyMeter empty form not found.");
+            return;
+        }
+
+        const placeholder = document.querySelector(
+            "#meters-placeholder"
+        );
+
+        const placeholderTitle = document.querySelector(
+            "#meters-placeholder-title"
+        );
+
+        const placeholderDescription = document.querySelector(
+            "#meters-placeholder-description"
+        );
+        
+        function showPlaceholder(title, description) {
+            placeholder.hidden = false;
+            placeholder.classList.remove("hidden");
+
+            placeholderTitle.textContent = title;
+            placeholderDescription.textContent = description;
+        }
+
+        function hidePlaceholder() {
+            placeholder.hidden = true;
+            placeholder.classList.add("hidden");
+        }
+
+        function initializePlaceholder() {
+            if (!roomInput.value) {
+                showPlaceholder(
+                    "Chưa có thông tin đồng hồ",
+                    "Vui lòng chọn phòng để hiển thị danh sách đồng hồ đo điện và nước của phòng."
+                );
+                return;
+            }
+
+            hidePlaceholder();
+        }
+
+        let requestController = null;
+        let requestSequence = 0;
+
+        /**
+         * Remove all existing meter forms and reset the formset management data.
+         *
+         * This is used when:
+         * - Adding a new Tenancy and initializing its meter forms.
+         * - Changing the Room of an existing draft Tenancy, where all previous
+         *   meter forms are replaced with newly generated forms.
+         *
+         * Resetting INITIAL_FORMS to 0 tells Django to treat all subsequently
+         * generated meter forms as new records rather than existing instances.
+         * The backend uses this value to identify the replacement scenario and
+         * delete the old TenancyMeter records before saving the new ones.
+         */
+        function resetMeterForms() {
+            Array.from(table.children).forEach((element) => {
+                if (
+                    element.tagName === "TBODY" &&
+                    element !== emptyForm
+                ) {
+                    element.remove();
+                }
+            });
+
+            totalForms.value = "0";
+            initialForms.value = "0";
+        }
+
+        /**
+         * Replace Django's __prefix__ placeholder with
+         * the actual form index.
+         */
+        function replaceFormIndex(element, index) {
+            const elements = [
+                element,
+                ...element.querySelectorAll("*"),
+            ];
+
+            elements.forEach((item) => {
+                Array.from(item.attributes).forEach((attr) => {
+                    if (attr.value.includes("__prefix__")) {
+                        item.setAttribute(
+                            attr.name,
+                            attr.value.replaceAll("__prefix__", index)
+                        );
+                    }
+                });
+            });
+        }
+
+        /**
+         * Make the meter select field read-only by disabling user interaction.
+         * This is done by setting tabindex to -1, adding aria-disabled attribute,
+         * and applying a CSS class to visually indicate the read-only state.
+         */
+        function makeMeterFieldReadonly(form) {
+            const meterField = form.querySelector(
+                'select[name$="-meter"]'
+            );
+
+            if (!meterField) {
+                return;
+            }
+
+            meterField.setAttribute("tabindex", "-1");
+            meterField.setAttribute("aria-disabled", "true");
+            meterField.classList.add("meter-select-readonly");
+        }
+
+        /**
+         * Apply read-only state to all existing meter forms in the table.
+         */
+        function applyMeterReadonly() {
+            table.querySelectorAll("tbody").forEach((form) => {
+                if (form === emptyForm) {
+                    return;
+                }
+
+                makeMeterFieldReadonly(form);
+            });
+        }
+
+        /**
+         * Create one meter form from Django's empty form.
+         */
+        function addMeterForm(meter, index) {
+            const form = emptyForm.cloneNode(true);
+
+            form.classList.remove("template", "empty-form");
+
+            replaceFormIndex(form, index);
+
+            // Populate meter select.
+            const meterField = form.querySelector(
+                `[name="meters-${index}-meter"]`
+            );
+
+            meterField.innerHTML = "";
+
+            const option = document.createElement("option");
+
+            option.value = meter.id;
+            option.textContent = meter.label;
+
+            option.selected = true;
+
+            meterField.appendChild(option);
+
+            // Make meter select read-only.
+            makeMeterFieldReadonly(form);
+
+            // Reset meter reading.
+            const readingField = form.querySelector(
+                `[name="meters-${index}-meter_reading"]`
+            );
+
+            readingField.value = "";
+
+            // Add form to table.
+            table.querySelector("tfoot").before(form);
+
+            totalForms.value = String(index + 1);
+        }
+
+        /**
+         * Fetch meters belonging to the selected room.
+         */
+        async function fetchRoomMeters(url, signal) {
+            const response = await fetch(url, {
+                method: "GET",
+                credentials: "same-origin",
+                headers: {
+                    Accept: "application/json",
+                    "X-Requested-With": "XMLHttpRequest",
+                },
+                signal,
+            });
+
+            if (!response.ok) {
+                throw new Error(
+                    `Unable to fetch room meters: ${response.status}`
+                );
+            }
+
+            return response.json();
+        }
+
+        /**
+         * Update meter forms whenever Room changes.
+         */
+        async function updateRoomMeters() {
+            const currentSequence = ++requestSequence;
+
+            if (requestController) {
+                requestController.abort();
+            }
+
+            resetMeterForms();
+            const url = roomInput.selectedOptions[0]?.dataset.roomMetersUrl;
+            if (!url) {
+                showPlaceholder(
+                    "Chưa có thông tin đồng hồ",
+                    "Vui lòng chọn phòng để hiển thị danh sách đồng hồ đo điện và nước của phòng."
+                );
+                return;
+            }
+
+            showPlaceholder(
+                "Đang tải thông tin đồng hồ",
+                "Đang tải danh sách đồng hồ của phòng được chọn..."
+            );
+
+            requestController = new AbortController();
+
+            try {
+                const data = await fetchRoomMeters(
+                    url,
+                    requestController.signal
+                );
+
+                // Ignore outdated responses.
+                if (currentSequence !== requestSequence) {
+                    return;
+                }
+
+                if (data.length === 0) {
+                    showPlaceholder(
+                        "Phòng chưa có đồng hồ",
+                        "Phòng này chưa được thiết lập đồng hồ đo. Bạn cần thêm đồng hồ cho phòng trước khi tạo hợp đồng."
+                    );
+                    return;
+                }
+
+                data.forEach((meter, index) => {
+                    addMeterForm(meter, index);
+                });
+                hidePlaceholder();
+            } catch (error) {
+                if (error.name === "AbortError") {
+                    return;
+                }
+
+                console.error(error);
+
+                showPlaceholder(
+                    "Không thể tải thông tin đồng hồ",
+                    "Đã xảy ra lỗi khi tải danh sách đồng hồ. Vui lòng thử chọn lại phòng."
+                );
+            }
+        }
+
+        roomInput.addEventListener("change", updateRoomMeters);
+        initializePlaceholder();
+        applyMeterReadonly();
+    }
+
     function init() {
         initRoomConditions();
         initContractDates();
+        initTenancyMeterInline();
     }
 
     if (document.readyState === "loading") {

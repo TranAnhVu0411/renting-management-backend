@@ -1,9 +1,10 @@
 from django.db import transaction
-from contracts.models import Tenancy, TenancyTenant, TenancyService
+from contracts.models import Tenancy, TenancyMeter, TenancyTenant, TenancyService
 from billing.models import (
     TenancyServicePeriod,
     TenancyVehiclePeriod,
     TenancyTenantPeriod,
+    MeterLog,
 )
 from properties.models import Room
 
@@ -18,7 +19,7 @@ def create_tenancy_service_periods(tenancy, tenancy_service):
                 price=tenancy_service.electricity_price,
                 start_date=tenancy.contract_start_date,
                 end_date=tenancy.contract_end_date,
-                note="Initialize",
+                note=f"Initialize for tenancy {str(tenancy)}",
             ),
             TenancyServicePeriod(
                 tenancy=tenancy,
@@ -30,7 +31,7 @@ def create_tenancy_service_periods(tenancy, tenancy_service):
                 price=tenancy_service.water_price,
                 start_date=tenancy.contract_start_date,
                 end_date=tenancy.contract_end_date,
-                note="Initialize",
+                note=f"Initialize for tenancy {str(tenancy)}",
             ),
         ]
     )
@@ -66,7 +67,7 @@ def create_tenancy_service_periods(tenancy, tenancy_service):
                     price=price,
                     start_date=tenancy.contract_start_date,
                     end_date=tenancy.contract_end_date,
-                    note="Initialize",
+                    note=f"Initialize for tenancy {str(tenancy)}",
                 )
             )
 
@@ -81,7 +82,7 @@ def create_tenancy_vehicle_periods(tenancy):
                 license_plate=plate_number,
                 start_date=tenancy.contract_start_date,
                 end_date=tenancy.contract_end_date,
-                note="Initialize",
+                note=f"Initialize for tenancy {str(tenancy)} (id: {tenancy.id})",
             )
             for plate_number in tenancy.vehicle_plate_numbers
         ]
@@ -98,11 +99,24 @@ def create_tenancy_tenant_periods(tenancy, tenancy_tenants):
                 role=item.role,
                 start_date=tenancy.contract_start_date,
                 end_date=tenancy.contract_end_date,
-                note="Initialize",
+                note=f"Initialize for tenancy {str(tenancy)}",
             )
         )
     TenancyTenantPeriod.objects.bulk_create(tenant_periods)
 
+
+def create_meter_logs(tenancy, tenancy_meters):
+    meter_logs = []
+    for item in tenancy_meters:
+        meter_logs.append(
+            MeterLog(
+                meter=item.meter,
+                meter_reading=item.meter_reading,
+                created_at=tenancy.contract_start_date,
+                note=f"Initialize {item.meter.meter_type} meter for tenancy {str(tenancy)}",
+            )
+        )
+    MeterLog.objects.bulk_create(meter_logs)
 
 @transaction.atomic
 def officialize_tenancy(tenancy_id):
@@ -113,10 +127,12 @@ def officialize_tenancy(tenancy_id):
 
     tenancy_tenants = TenancyTenant.objects.filter(tenancy=tenancy)
     tenancy_service = TenancyService.objects.get(tenancy=tenancy)
+    tenancy_meters = TenancyMeter.objects.filter(tenancy=tenancy)
 
     create_tenancy_service_periods(tenancy, tenancy_service)
     create_tenancy_vehicle_periods(tenancy)
     create_tenancy_tenant_periods(tenancy, tenancy_tenants)
+    create_meter_logs(tenancy, tenancy_meters)
 
     tenancy.status = Tenancy.Status.OFFICIAL
     tenancy.save()
