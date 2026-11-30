@@ -331,19 +331,6 @@ class TenancyServiceInline(StackedInline):
 
             for item in options["fields"]:
                 if isinstance(item, (tuple, list)):
-                    # Replace water_price field with water_price_display field for official tenancy
-                    if "water_price" in item:
-                        if tenancy_service.is_water_flat_fee:
-                            item = "water_price_display"
-                        else:
-                            item = tuple(
-                                (
-                                    "water_price_display"
-                                    if field == "water_price"
-                                    else field
-                                )
-                                for field in item
-                            )
                     # Skip laundry, internet, and cleaner fields if the service is not available
                     if "laundry" in item and not tenancy_service.laundry:
                         item = ("laundry",)
@@ -351,9 +338,16 @@ class TenancyServiceInline(StackedInline):
                         item = ("internet",)
                     if "cleaner" in item and not tenancy_service.cleaner:
                         item = ("cleaner",)
-                # Skip parking_price field if there are no vehicle plate numbers
-                elif item == "parking_price" and not obj.vehicle_plate_numbers:
-                    continue
+                else:
+                    # Replace water_price field with water_price_display field for official tenancy
+                    if item == "water_price":
+                        item = (
+                            "is_water_flat_fee",
+                            "water_price_display",
+                        )
+                    # Skip parking_price field if there are no vehicle plate numbers
+                    elif item == "parking_price" and not obj.vehicle_plate_numbers:
+                        continue
 
                 fields.append(item)
 
