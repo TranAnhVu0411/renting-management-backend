@@ -25,7 +25,7 @@ def create_tenancy_service_periods(tenancy, tenancy_service):
                 tenancy=tenancy,
                 service=(
                     TenancyServicePeriod.Service.WATER_FIXED
-                    if tenancy_service.is_water_flat_fee
+                    if tenancy_service.is_water_fixed_price
                     else TenancyServicePeriod.Service.WATER_METERED
                 ),
                 price=tenancy_service.water_price,

@@ -226,8 +226,8 @@
             roomSelect?.selectedOptions[0]?.dataset.hasWaterMeter;
 
         return hasWaterMeter === "false"
-            ? "water_flat_fee"
-            : "water_price";
+            ? "water_fixed_price"
+            : "water_metered_price";
     }
 
     /**
