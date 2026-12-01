@@ -309,7 +309,7 @@ class TenancyServiceInline(StackedInline):
         )
         help_text = (
             "Giá nước (VND/người/tháng)"
-            if instance.is_water_flat_fee
+            if instance.is_water_fixed_price
             else "Giá nước (VND/m³)"
         )
 
@@ -342,7 +342,7 @@ class TenancyServiceInline(StackedInline):
                     # Replace water_price field with water_price_display field for official tenancy
                     if item == "water_price":
                         item = (
-                            "is_water_flat_fee",
+                            "is_water_fixed_price",
                             "water_price_display",
                         )
                     # Skip parking_price field if there are no vehicle plate numbers
@@ -522,8 +522,8 @@ class TenancyAdmin(ModelAdmin):
         return JsonResponse(
             {
                 "electricity_price": rule.electricity_price,
-                "water_price": rule.water_price,
-                "water_flat_fee": rule.water_flat_fee,
+                "water_metered_price": rule.water_metered_price,
+                "water_fixed_price": rule.water_fixed_price,
                 "parking_price": rule.parking_price,
                 "laundry_price": rule.laundry_price,
                 "internet_price": rule.internet_price,
@@ -586,8 +586,8 @@ class ServicePriceRuleForm(forms.ModelForm):
         fields = "__all__"
         localized_fields = (
             "electricity_price",
-            "water_price",
-            "water_flat_fee",
+            "water_metered_price",
+            "water_fixed_price",
             "parking_price",
             "laundry_price",
             "internet_price",
@@ -601,8 +601,8 @@ class ServicePriceRuleAdmin(ModelAdmin):
     form = ServicePriceRuleForm
     list_display = (
         "electricity_price",
-        "water_price",
-        "water_flat_fee",
+        "water_metered_price",
+        "water_fixed_price",
         "parking_price",
         "laundry_price",
         "internet_price",

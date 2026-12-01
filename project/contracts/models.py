@@ -36,7 +36,7 @@ class Tenancy(models.Model):
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
         updates = {
-            "is_water_flat_fee": not self.room.has_water_meter,
+            "is_water_fixed_price": not self.room.has_water_meter,
         }
 
         if not self.vehicle_plate_numbers:
@@ -116,7 +116,7 @@ class TenancyService(models.Model):
     rent_price = models.PositiveIntegerField(help_text="Giá thuê")
     electricity_price = models.PositiveIntegerField(help_text="Giá điện (VND/kWh)")
     water_price = models.PositiveIntegerField(help_text="Giá nước")
-    is_water_flat_fee = models.BooleanField(
+    is_water_fixed_price = models.BooleanField(
         default=False, help_text="Có tính phí nước cố định"
     )
     laundry = models.BooleanField(default=False, help_text="Dịch vụ giặt là")
@@ -152,7 +152,7 @@ class TenancyService(models.Model):
             self.internet_price = None
         if not self.cleaner:
             self.cleaner_price = None
-        self.is_water_flat_fee = not self.tenancy.room.has_water_meter
+        self.is_water_fixed_price = not self.tenancy.room.has_water_meter
 
     def save(self, *args, **kwargs):
         self._reset_unused_prices()
@@ -177,11 +177,11 @@ class ServicePriceRule(models.Model):
         default=0,
         verbose_name="Giá điện (VND/kWh)",
     )
-    water_price = models.PositiveIntegerField(
+    water_metered_price = models.PositiveIntegerField(
         default=0,
         verbose_name="Giá nước (VND/m³)",
     )
-    water_flat_fee = models.PositiveIntegerField(
+    water_fixed_price = models.PositiveIntegerField(
         default=0,
         verbose_name="Giá nước cố định (VND/người/tháng)",
     )
