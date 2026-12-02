@@ -112,3 +112,108 @@ class MeterLog(models.Model):
 
     def __str__(self):
         return f"Meter Log ({self.id})"
+
+
+class TenancyBilling(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Bản nháp"
+        FINALIZE = "finalize", "Đã chốt"
+        CANCELLED = "cancelled", "Đã hủy"
+
+    class Meta:
+        verbose_name_plural = "Tenancy Billings"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenancy = models.ForeignKey(
+        Tenancy,
+        on_delete=models.CASCADE,
+        help_text="Hợp đồng thuê",
+    )
+    # Billing datetime
+    billing_month = models.DateField(help_text="Tháng tính tiền")
+    billing_start_date = models.DateField(help_text="Ngày bắt đầu tính tiền")
+    billing_end_date = models.DateField(help_text="Ngày kết thúc tính tiền")
+    # Billing amounts
+    rent_amount = models.PositiveIntegerField(help_text="Tiền thuê")
+    electricity_amount = models.PositiveIntegerField(help_text="Tiền điện")
+    water_amount = models.PositiveIntegerField(help_text="Tiền nước")
+    service_amount = models.PositiveIntegerField(help_text="Tiền dịch vụ")
+    additional_fee_amount = models.JSONField(
+        help_text="Các khoản phí phát sinh", default=list, blank=True
+    )
+    total_amount = models.PositiveIntegerField(help_text="Tổng số tiền")
+    calculation_breakdown = models.JSONField(
+        help_text="Chi tiết tính toán", default=dict, blank=True
+    )
+    # Billing status
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.DRAFT,
+        help_text="Trạng thái hóa đơn",
+    )
+    is_paid = models.BooleanField(default=False, help_text="Đã thanh toán")
+    created_at = models.DateTimeField(auto_now_add=True, help_text="Ngày tạo")
+    updated_at = models.DateTimeField(auto_now=True, help_text="Ngày cập nhật")
+
+    def __str__(self):
+        return f"Tenancy Billing ({self.id}) for Tenancy ({self.tenancy.id}) in {self.billing_month.strftime('%B %Y')}"
+
+
+class TenancyBillingPolicy(models.Model):
+    class Meta:
+        verbose_name_plural = "Tenancy Billing Policies"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    billing = models.OneToOneField(
+        TenancyBilling,
+        on_delete=models.CASCADE,
+        help_text="Hóa đơn thuê",
+    )
+    policies = models.JSONField(
+        help_text="Các chính sách tính tiền", default=dict, blank=True
+    )
+
+    def __str__(self):
+        return f"Tenancy Billing Policy ({self.id}) for Billing ({self.billing.id})"
+
+
+class TenancyBillingMeterReading(models.Model):
+    class Meta:
+        verbose_name_plural = "Tenancy Billing Meter Readings"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    billing = models.OneToOneField(
+        TenancyBilling,
+        on_delete=models.CASCADE,
+        help_text="Hóa đơn thuê",
+    )
+    start_electricity_log = models.ForeignKey(
+        MeterLog,
+        on_delete=models.CASCADE,
+        related_name="+",
+        help_text="Chỉ số điện bắt đầu",
+    )
+    end_electricity_log = models.ForeignKey(
+        MeterLog,
+        on_delete=models.CASCADE,
+        related_name="+",
+        help_text="Chỉ số điện kết thúc",
+    )
+    start_water_log = models.ForeignKey(
+        MeterLog,
+        on_delete=models.CASCADE,
+        related_name="+",
+        help_text="Chỉ số nước bắt đầu",
+    )
+    end_water_log = models.ForeignKey(
+        MeterLog,
+        on_delete=models.CASCADE,
+        related_name="+",
+        help_text="Chỉ số nước kết thúc",
+    )
+
+    def __str__(self):
+        return (
+            f"Tenancy Billing Meter Reading ({self.id}) for Billing ({self.billing.id})"
+        )
