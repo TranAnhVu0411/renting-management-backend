@@ -88,7 +88,7 @@ UNFOLD_INPUT_CLASSES = (
     "dark:scheme-dark "
     "group-[.primary]:border-transparent "
     "disabled:!bg-base-50 dark:disabled:!bg-base-800 "
-    "px-3 py-2 w-full min-w-52 max-w-2xl"
+    "px-3 py-2 w-full max-w-2xl"
 )
 
 
@@ -98,6 +98,7 @@ class FlatpickrDateWidget(forms.DateInput):
     and styled consistently with Django Unfold.
     """
 
+    template_name = "core/widgets/flatpickr_date.html"
     input_type = "text"
 
     def __init__(self, attrs=None, format="%Y-%m-%d"):

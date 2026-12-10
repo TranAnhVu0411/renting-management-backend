@@ -118,3 +118,48 @@ span.flatpickr-weekday {
 .dark .flatpickr-next-month:hover svg {
     fill: #60a5fa;
 }
+
+/* Wrapper */
+
+.flatpickr-field {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 42rem;
+}
+
+/* Input container */
+
+.flatpickr-field .flatpickr-field-box {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+/* Visible input created by Flatpickr */
+
+.flatpickr-field .flatpickr-field-box input[type="text"] {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding-right: 3rem;
+}
+
+/* Calendar icon */
+
+.flatpickr-field .flatpickr-field-glyph {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    z-index: 1;
+    color: #6b7280;
+}
+
+.dark .flatpickr-field .flatpickr-field-glyph {
+    color: #9ca3af;
+}

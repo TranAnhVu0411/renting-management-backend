@@ -1,8 +1,7 @@
-
 (function () {
     "use strict";
 
-    const SELECTOR = '[data-flatpickr="date"]';
+    const SELECTOR = "[data-flatpickr-wrapper]";
 
     function getLanguageConfig() {
         const language = (
@@ -22,12 +21,17 @@
         };
     }
 
-    function initializeDatePicker(input) {
-        if (input._flatpickr) return;
+    function initializeDatePicker(wrapper) {
+        if (wrapper._flatpickr) return;
+
+        const input = wrapper.querySelector("[data-input]");
+
+        if (!input) return;
 
         const languageConfig = getLanguageConfig();
 
-        const fp = flatpickr(input, {
+        const fp = flatpickr(wrapper, {
+            wrap: true,
             dateFormat: "Y-m-d",
             altInput: true,
             altFormat: languageConfig.altFormat,
@@ -36,19 +40,19 @@
             disableMobile: true,
             locale: languageConfig.locale,
         });
-        bindClearShortcut(fp);
-    }
 
-    function bindClearShortcut(fp) {
-        fp.altInput.addEventListener("keydown", (event) => {
-            if (
-                event.key === "Backspace" ||
-                event.key === "Delete"
-            ) {
-                event.preventDefault();
-                fp.clear();
-            }
-        });
+        // Support Backspace/Delete.
+        if (fp.altInput) {
+            fp.altInput.addEventListener("keydown", (event) => {
+                if (
+                    event.key === "Backspace" ||
+                    event.key === "Delete"
+                ) {
+                    event.preventDefault();
+                    fp.clear();
+                }
+            });
+        }
     }
 
     function initialize(root = document) {
@@ -70,9 +74,7 @@
         const observer = new MutationObserver((mutations) => {
             mutations.forEach((mutation) => {
                 mutation.addedNodes.forEach((node) => {
-                    if (node.nodeType !== Node.ELEMENT_NODE) {
-                        return;
-                    }
+                    if (node.nodeType !== Node.ELEMENT_NODE) return;
 
                     initialize(node);
                 });
