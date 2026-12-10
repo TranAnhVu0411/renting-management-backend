@@ -1,5 +1,6 @@
 from decimal import Decimal, InvalidOperation
 from django.utils.formats import get_format
+from django import forms
 from unfold.widgets import UnfoldAdminTextInputWidget, UnfoldAdminDateWidget
 
 
@@ -65,4 +66,61 @@ class LocalizedDateInputWidget(UnfoldAdminDateWidget):
         js = [
             *UnfoldAdminDateWidget.Media.js,
             "core/js/localized_date_input.js",
+        ]
+
+
+UNFOLD_INPUT_CLASSES = (
+    "border border-base-200 bg-white font-medium min-w-20 "
+    "placeholder-base-400 rounded-default shadow-xs "
+    "text-font-default-light text-sm "
+    "focus:outline-2 focus:-outline-offset-2 "
+    "focus:outline-primary-600 "
+    "group-[.errors]:border-red-600 "
+    "aria-invalid:border-red-600 "
+    "focus:group-[.errors]:outline-red-600 "
+    "focus:aria-invalid:outline-red-600 "
+    "dark:bg-base-900 dark:border-base-700 "
+    "dark:text-font-default-dark "
+    "dark:group-[.errors]:border-red-500 "
+    "dark:aria-invalid:border-red-500 "
+    "dark:focus:group-[.errors]:outline-red-500 "
+    "dark:focus:aria-invalid:outline-red-500 "
+    "dark:scheme-dark "
+    "group-[.primary]:border-transparent "
+    "disabled:!bg-base-50 dark:disabled:!bg-base-800 "
+    "px-3 py-2 w-full min-w-52 max-w-2xl"
+)
+
+
+class FlatpickrDateWidget(forms.DateInput):
+    """
+    Date input widget powered by Flatpickr
+    and styled consistently with Django Unfold.
+    """
+
+    input_type = "text"
+
+    def __init__(self, attrs=None, format="%Y-%m-%d"):
+        attrs = {
+            **(attrs or {}),
+            "class": (f"{UNFOLD_INPUT_CLASSES} " "unfold-flatpickr-date"),
+            "data-flatpickr": "date",
+            "autocomplete": "off",
+            "placeholder": "Chọn ngày",
+        }
+
+        super().__init__(attrs=attrs, format=format)
+
+    class Media:
+        css = {
+            "all": [
+                "core/vendor/flatpickr/flatpickr.min.css",
+                "core/css/flatpickr_unfold.css",
+            ],
+        }
+
+        js = [
+            "core/vendor/flatpickr/flatpickr.min.js",
+            "core/vendor/flatpickr/l10n/vn.js",
+            "core/js/flatpickr_init.js",
         ]
