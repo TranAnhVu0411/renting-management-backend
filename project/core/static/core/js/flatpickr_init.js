@@ -3,7 +3,7 @@
 
     const SELECTOR = "[data-flatpickr-wrapper]";
 
-    function getLanguageConfig() {
+    function getLanguageConfig(type) {
         const language = (
             document.documentElement.lang || "vi"
         ).toLowerCase();
@@ -11,13 +11,13 @@
         if (language.startsWith("vi")) {
             return {
                 locale: flatpickr.l10ns.vn,
-                altFormat: "d/m/Y",
+                altFormat: type === "month" ? "m/Y" : "d/m/Y",
             };
         }
 
         return {
             locale: flatpickr.l10ns.default,
-            altFormat: "Y-m-d",
+            altFormat: type === "month" ? "Y-m" : "Y-m-d",
         };
     }
 
@@ -28,7 +28,7 @@
 
         if (!input) return;
 
-        const languageConfig = getLanguageConfig();
+        const languageConfig = getLanguageConfig("date");
 
         const fp = flatpickr(wrapper, {
             wrap: true,
@@ -42,17 +42,60 @@
         });
 
         // Support Backspace/Delete.
-        if (fp.altInput) {
-            fp.altInput.addEventListener("keydown", (event) => {
-                if (
-                    event.key === "Backspace" ||
-                    event.key === "Delete"
-                ) {
-                    event.preventDefault();
-                    fp.clear();
-                }
-            });
+        enableKeyboardClear(fp);
+    }
+
+    function initializeMonthPicker(wrapper) {
+        if (wrapper._flatpickr) return;
+
+        if (typeof monthSelectPlugin === "undefined") {
+            console.error("Flatpickr monthSelectPlugin has not been loaded.");
+            return;
         }
+
+        const input = wrapper.querySelector("[data-input]");
+
+        if (!input) return;
+
+        const languageConfig = getLanguageConfig("month");
+
+        const fp = flatpickr(wrapper, {
+            wrap: true,
+
+            dateFormat: "Y-m-d",
+            altInput: true,
+            altFormat: languageConfig.altFormat,
+            altInputClass: input.className,
+
+            allowInput: false,
+            disableMobile: true,
+            locale: languageConfig.locale,
+
+            plugins: [
+                new monthSelectPlugin({
+                    shorthand: false,
+                    dateFormat: "Y-m-d",
+                    altFormat: languageConfig.altFormat,
+                }),
+            ],
+        });
+
+        // Support Backspace/Delete.
+        enableKeyboardClear(fp);
+    }
+
+    function enableKeyboardClear(fp) {
+        if (!fp.altInput) return;
+
+        fp.altInput.addEventListener("keydown", (event) => {
+            if (
+                event.key === "Backspace" ||
+                event.key === "Delete"
+            ) {
+                event.preventDefault();
+                fp.clear();
+            }
+        });
     }
 
     function initialize(root = document) {
@@ -61,12 +104,22 @@
             return;
         }
 
+        const initializeWrapper = (wrapper) => {
+            const type = wrapper.dataset.flatpickrType;
+
+            if (type === "date") {
+                initializeDatePicker(wrapper);
+            } else if (type === "month") {
+                initializeMonthPicker(wrapper);
+            }
+        };
+
         if (root.matches?.(SELECTOR)) {
-            initializeDatePicker(root);
+            initializeWrapper(root);
         }
 
         root.querySelectorAll?.(SELECTOR).forEach(
-            initializeDatePicker
+            initializeWrapper
         );
     }
 

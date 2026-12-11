@@ -1,6 +1,7 @@
 <div
     class="flatpickr-field w-full max-w-2xl relative"
     data-flatpickr-wrapper
+    data-flatpickr-type="date"
 >
     <div class="flatpickr-field-box">
         <span class="material-symbols-outlined text-base flatpickr-field-glyph">
@@ -10,7 +11,7 @@
             type="{{ widget.type }}"
             name="{{ widget.name }}"
             {% if widget.value != None %}
-                value="{{ widget.value }}"
+                value="{{ widget.value|stringformat:'s' }}"
             {% endif %}
             {% include "django/forms/widgets/attrs.html" %}
             data-input

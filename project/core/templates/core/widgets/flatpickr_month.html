@@ -1,0 +1,51 @@
+<div
+    class="flatpickr-field w-full max-w-2xl relative"
+    data-flatpickr-wrapper
+    data-flatpickr-type="month"
+>
+    <div class="flatpickr-field-box">
+        <span class="material-symbols-outlined text-base flatpickr-field-glyph">
+            calendar_today
+        </span>
+        <input
+            type="{{ widget.type }}"
+            name="{{ widget.name }}"
+            {% if widget.value != None %}
+                value="{{ widget.value|stringformat:'s' }}"
+            {% endif %}
+            {% include "django/forms/widgets/attrs.html" %}
+            data-input
+        >
+    </div>
+    <button
+        type="button"
+        data-clear
+        aria-label="Clear date"
+        class="
+            inline-flex
+            items-center
+            justify-center
+            shrink-0
+            rounded-md
+            px-2
+            py-1
+            border
+            border-base-300
+            bg-base-100
+            text-base-600
+            hover:bg-base-200
+            dark:border-base-700
+            dark:bg-base-800
+            dark:text-base-300
+            dark:hover:bg-base-700
+            transition-colors
+            duration-150
+            focus:outline-none
+            focus:ring-2
+            focus:ring-primary-500"
+    >
+        <span class="material-symbols-outlined text-base">
+            close
+        </span>
+    </button>
+</div>

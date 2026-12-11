@@ -105,7 +105,6 @@ class FlatpickrDateWidget(forms.DateInput):
         attrs = {
             **(attrs or {}),
             "class": (f"{UNFOLD_INPUT_CLASSES} " "unfold-flatpickr-date"),
-            "data-flatpickr": "date",
             "autocomplete": "off",
             "placeholder": "Chọn ngày",
         }
@@ -123,5 +122,41 @@ class FlatpickrDateWidget(forms.DateInput):
         js = [
             "core/vendor/flatpickr/flatpickr.min.js",
             "core/vendor/flatpickr/l10n/vn.js",
+            "core/js/flatpickr_init.js",
+        ]
+
+
+class FlatpickrMonthWidget(forms.DateInput):
+    """
+    Month input widget powered by Flatpickr monthSelectPlugin
+    and styled consistently with Django Unfold.
+    """
+
+    template_name = "core/widgets/flatpickr_month.html"
+    input_type = "text"
+
+    def __init__(self, attrs=None, format="%Y-%m-%d"):
+        attrs = {
+            **(attrs or {}),
+            "class": (f"{UNFOLD_INPUT_CLASSES} " "unfold-flatpickr-date"),
+            "autocomplete": "off",
+            "placeholder": "Chọn tháng",
+        }
+
+        super().__init__(attrs=attrs, format=format)
+
+    class Media:
+        css = {
+            "all": [
+                "core/vendor/flatpickr/flatpickr.min.css",
+                "core/vendor/flatpickr/plugins/monthSelect/style.css",
+                "core/css/flatpickr_unfold.css",
+            ],
+        }
+
+        js = [
+            "core/vendor/flatpickr/flatpickr.min.js",
+            "core/vendor/flatpickr/l10n/vn.js",
+            "core/vendor/flatpickr/plugins/monthSelect/index.js",
             "core/js/flatpickr_init.js",
         ]

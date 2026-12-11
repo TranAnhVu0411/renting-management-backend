@@ -3,14 +3,14 @@ from django.contrib import admin
 from unfold.admin import ModelAdmin
 
 from billing.models import TenancyBilling
-from core.widgets import FlatpickrDateWidget
+from core.widgets import FlatpickrDateWidget, FlatpickrMonthWidget
 
 class TenancyBillingForm(forms.ModelForm):
     class Meta:
         model = TenancyBilling
         fields = "__all__"
         widgets = {
-            "billing_month": FlatpickrDateWidget(),
+            "billing_month": FlatpickrMonthWidget(),
             "billing_start_date": FlatpickrDateWidget(),
             "billing_end_date": FlatpickrDateWidget(),
         }
