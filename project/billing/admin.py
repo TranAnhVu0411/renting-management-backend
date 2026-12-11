@@ -5,6 +5,7 @@ from unfold.admin import ModelAdmin
 from billing.models import TenancyBilling
 from core.widgets import FlatpickrDateWidget, FlatpickrMonthWidget
 
+
 class TenancyBillingForm(forms.ModelForm):
     class Meta:
         model = TenancyBilling
@@ -18,7 +19,10 @@ class TenancyBillingForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.fields["billing_month"].input_formats = ["%Y-%m"]
+        self.fields["billing_month"].input_formats = [
+            "%Y-%m-%d",
+        ]
+
 
 @admin.register(TenancyBilling)
 class TenancyBillingAdmin(ModelAdmin):
