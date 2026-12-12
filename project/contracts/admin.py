@@ -409,6 +409,7 @@ class TenancyForm(forms.ModelForm):
             "contract_start_date": LocalizedDateInputWidget(),
             "contract_end_date": LocalizedDateInputWidget(),
             "billing_start_date": LocalizedDateInputWidget(),
+            "deposit": ThousandsInput(),
         }
 
     def clean(self):
@@ -463,7 +464,7 @@ class TenancyAdmin(ModelAdmin):
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == "room":
-            kwargs["queryset"] = Room.objects.filter(status="empty")
+            kwargs["queryset"] = Room.objects.filter(status=Room.Status.EMPTY)
 
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
