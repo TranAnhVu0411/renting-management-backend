@@ -75,6 +75,13 @@
 
         fp.clear();
 
+        // Notify Alpine.js that the original input value changed.
+        fp.input.dispatchEvent(
+            new Event("input", {
+                bubbles: true,
+            })
+        );
+
         return true;
     }
 

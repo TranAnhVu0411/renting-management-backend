@@ -73,8 +73,6 @@
 
         if (!fp) return;
 
-        FlatpickrUtils.setMinDate(monthWrapper, minDate);
-
         const selectedDate = FlatpickrUtils.getSelectedDate(
             monthWrapper
         );
@@ -86,6 +84,8 @@
         ) {
             FlatpickrUtils.clear(monthWrapper);
         }
+
+        FlatpickrUtils.setMinDate(monthWrapper, minDate);
     }
 
     function initializeTenancyBillingForm() {
