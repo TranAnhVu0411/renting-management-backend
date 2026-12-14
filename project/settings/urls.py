@@ -23,6 +23,7 @@ urlpatterns = [
     path("i18n/", include("django.conf.urls.i18n")),
     path("_allauth/", include("allauth.headless.urls")),
     path("api/properties/", include("properties.urls")),
+    path("api/contracts/", include("contracts.urls")),
 ] + i18n_patterns(
     path("admin/", admin.site.urls),
 )

@@ -159,4 +159,5 @@ class FlatpickrMonthWidget(forms.DateInput):
             "core/vendor/flatpickr/l10n/vn.js",
             "core/vendor/flatpickr/plugins/monthSelect/index.js",
             "core/js/flatpickr_init.js",
+            "core/js/flatpickr_utils.js",
         ]

@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib import admin
+from django.urls import reverse
 from unfold.admin import ModelAdmin
 
 from billing.models import TenancyBilling
@@ -22,6 +23,17 @@ class TenancyBillingForm(forms.ModelForm):
         self.fields["billing_month"].input_formats = [
             "%Y-%m-%d",
         ]
+        self.fields["billing_month"].widget.attrs.update(
+            {
+                "data-tenancy-billing-start-date-url": reverse(
+                    "contracts:tenancy-detail",
+                    kwargs={"pk": "00000000-0000-0000-0000-000000000000"},
+                )
+            }
+        )
+
+    class Media:
+        js = ("billing/js/tenancy_billing_form.js",)
 
 
 @admin.register(TenancyBilling)
@@ -42,4 +54,9 @@ class TenancyBillingAdmin(ModelAdmin):
         "billing_month",
         ("billing_start_date", "billing_end_date"),
     )
+    conditional_fields = {
+        "billing_month": "tenancy != ''",
+        "billing_start_date": "billing_month != ''",
+        "billing_end_date": "billing_month != ''",
+    }
     form = TenancyBillingForm
