@@ -3,22 +3,37 @@
 
     const TENANCY_SELECTOR = "#id_tenancy";
     const BILLING_MONTH_SELECTOR = "#id_billing_month";
+    const BILLING_START_DATE_SELECTOR = "#id_billing_start_date";
+    const BILLING_END_DATE_SELECTOR = "#id_billing_end_date";
 
+    // Get all required elements and their wrappers. Return null if any of them is missing.
     function getElements() {
         const tenancyInput = document.querySelector(TENANCY_SELECTOR);
         const billingMonthInput = document.querySelector(
             BILLING_MONTH_SELECTOR
         );
+        const billingStartDateInput = document.querySelector(
+            BILLING_START_DATE_SELECTOR
+        );
+        const billingEndDateInput = document.querySelector(
+            BILLING_END_DATE_SELECTOR
+        );
 
-        if (!tenancyInput || !billingMonthInput) {
+        if (!tenancyInput || !billingMonthInput || !billingStartDateInput || !billingEndDateInput) {
             return null;
         }
 
         const monthWrapper = billingMonthInput.closest(
             "[data-flatpickr-wrapper]"
         );
+        const billingStartDateWrapper = billingStartDateInput.closest(
+            "[data-flatpickr-wrapper]"
+        );
+        const billingEndDateWrapper = billingEndDateInput.closest(
+            "[data-flatpickr-wrapper]"
+        );
 
-        if (!monthWrapper) {
+        if (!monthWrapper || !billingStartDateWrapper || !billingEndDateWrapper) {
             return null;
         }
 
@@ -26,9 +41,12 @@
             tenancyInput,
             billingMonthInput,
             monthWrapper,
+            billingStartDateWrapper,
+            billingEndDateWrapper,
         };
     }
 
+    // Util functions
     function parseISODate(value) {
         if (!value) return null;
 
@@ -42,7 +60,6 @@
 
         const date = new Date(year, month - 1, day);
 
-        // Tránh chấp nhận ngày không hợp lệ như 2026-13-40.
         if (
             date.getFullYear() !== year ||
             date.getMonth() !== month - 1 ||
@@ -54,6 +71,31 @@
         return date;
     }
 
+    function formatISODate(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+
+        return `${year}-${month}-${day}`;
+    }
+
+    function isSameMonth(date1, date2) {
+        return (
+            date1 &&
+            date2 &&
+            date1.getFullYear() === date2.getFullYear() &&
+            date1.getMonth() === date2.getMonth()
+        );
+    }
+
+    function getLastDayOfMonth(date) {
+        return new Date(
+            date.getFullYear(),
+            date.getMonth() + 1,
+            0
+        );
+    }
+
     function getFirstDayOfMonth(date) {
         return new Date(
             date.getFullYear(),
@@ -62,6 +104,40 @@
         );
     }
 
+    function calculateBillingDates(billingMonth, tenancyData) {
+        const month = parseISODate(billingMonth);
+
+        if (!month || !tenancyData) {
+            return null;
+        }
+
+        const tenancyStart = parseISODate(
+            tenancyData.billing_start_date
+        );
+
+        const contractEnd = parseISODate(
+            tenancyData.contract_end_date
+        );
+
+        const startDate = (
+            tenancyStart && isSameMonth(tenancyStart, month)
+        )
+            ? tenancyStart
+            : getFirstDayOfMonth(month);
+
+        const endDate = (
+            contractEnd && isSameMonth(contractEnd, month)
+        )
+            ? contractEnd
+            : getLastDayOfMonth(month);
+
+        return {
+            billing_start_date: formatISODate(startDate),
+            billing_end_date: formatISODate(endDate),
+        };
+    }
+
+    // Update the minimum date for the month picker
     function updateMinMonth(monthWrapper, billingStartDate) {
         const startDate = parseISODate(billingStartDate);
 
@@ -88,6 +164,41 @@
         FlatpickrUtils.setMinDate(monthWrapper, minDate);
     }
 
+    // Update the billing start and end dates based on the selected month and tenancy data
+    function updateBillingDates(billingStartDateWrapper, billingEndDateWrapper, monthWrapper, tenancyData) {
+        const monthDate = FlatpickrUtils.getSelectedDate(
+            monthWrapper
+        );
+
+        if (!monthDate || !tenancyData) {
+            FlatpickrUtils.clear(billingStartDateWrapper);
+            FlatpickrUtils.clear(billingEndDateWrapper);
+            return;
+        }
+
+        const billingMonth = formatISODate(
+            getFirstDayOfMonth(monthDate)
+        );
+
+        const dates = calculateBillingDates(
+            billingMonth,
+            tenancyData
+        );
+
+        if (!dates) return;
+
+        FlatpickrUtils.setDate(
+            billingStartDateWrapper,
+            dates.billing_start_date
+        );
+
+        FlatpickrUtils.setDate(
+            billingEndDateWrapper,
+            dates.billing_end_date
+        );
+    }
+
+    // Initialize the tenancy billing form and set up event listeners
     function initializeTenancyBillingForm() {
         const elements = getElements();
 
@@ -97,6 +208,8 @@
             tenancyInput,
             billingMonthInput,
             monthWrapper,
+            billingStartDateWrapper,
+            billingEndDateWrapper,
         } = elements;
 
         const urlTemplate = billingMonthInput.dataset
@@ -110,6 +223,7 @@
         }
 
         let requestSequence = 0;
+        let tenancyData = null;
 
         async function handleTenancyChange() {
             const sequence = ++requestSequence;
@@ -146,10 +260,12 @@
 
                 if (tenancyInput.value !== tenancyId) return;
 
+                tenancyData = data;
                 updateMinMonth(
                     monthWrapper,
                     data.billing_start_date
                 );
+                updateBillingDates(billingStartDateWrapper, billingEndDateWrapper, monthWrapper, data);
 
             } catch (error) {
                 if (sequence !== requestSequence) return;
@@ -164,6 +280,13 @@
         tenancyInput.addEventListener(
             "change",
             handleTenancyChange
+        );
+
+        billingMonthInput.addEventListener(
+            "change",
+            () => {
+                updateBillingDates(billingStartDateWrapper, billingEndDateWrapper, monthWrapper, tenancyData);
+            }
         );
 
         // Xử lý cả trường hợp edit form đã có Tenancy.

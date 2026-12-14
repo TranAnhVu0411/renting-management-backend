@@ -91,12 +91,28 @@
         return fp?.selectedDates[0] || null;
     }
 
+    function setDate(wrapper, date) {
+        const fp = getInstance(wrapper);
+
+        if (!fp) return false;
+
+        if (!date) {
+            fp.clear();
+            return true;
+        }
+
+        fp.setDate(date, true);
+
+        return true;
+    }
+
     window.FlatpickrUtils = Object.freeze({
         getInstance,
         setMinDate,
         setMaxDate,
         clear,
         getSelectedDate,
+        setDate,
     });
 
 })(window);
