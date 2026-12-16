@@ -41,7 +41,9 @@
             tenancyInput,
             billingMonthInput,
             monthWrapper,
+            billingStartDateInput,
             billingStartDateWrapper,
+            billingEndDateInput,
             billingEndDateWrapper,
         };
     }
@@ -198,6 +200,31 @@
         );
     }
 
+    function synchronizeBillingDateLimits(
+        billingStartDateWrapper,
+        billingEndDateWrapper
+    ) {
+        const startDate = FlatpickrUtils.getSelectedDate(
+            billingStartDateWrapper
+        );
+
+        const endDate = FlatpickrUtils.getSelectedDate(
+            billingEndDateWrapper
+        );
+
+        // billing_start_date không được lớn hơn billing_end_date.
+        FlatpickrUtils.setMaxDate(
+            billingStartDateWrapper,
+            endDate
+        );
+
+        // billing_end_date không được nhỏ hơn billing_start_date.
+        FlatpickrUtils.setMinDate(
+            billingEndDateWrapper,
+            startDate
+        );
+    }
+
     // Initialize the tenancy billing form and set up event listeners
     function initializeTenancyBillingForm() {
         const elements = getElements();
@@ -208,7 +235,9 @@
             tenancyInput,
             billingMonthInput,
             monthWrapper,
+            billingStartDateInput,
             billingStartDateWrapper,
+            billingEndDateInput,
             billingEndDateWrapper,
         } = elements;
 
@@ -266,6 +295,10 @@
                     data.billing_start_date
                 );
                 updateBillingDates(billingStartDateWrapper, billingEndDateWrapper, monthWrapper, data);
+                synchronizeBillingDateLimits(
+                    billingStartDateWrapper,
+                    billingEndDateWrapper
+                );
 
             } catch (error) {
                 if (sequence !== requestSequence) return;
@@ -286,6 +319,26 @@
             "change",
             () => {
                 updateBillingDates(billingStartDateWrapper, billingEndDateWrapper, monthWrapper, tenancyData);
+            }
+        );
+
+        billingStartDateInput.addEventListener(
+            "change",
+            () => {
+                synchronizeBillingDateLimits(
+                    billingStartDateWrapper,
+                    billingEndDateWrapper
+                );
+            }
+        );
+
+        billingEndDateInput.addEventListener(
+            "change",
+            () => {
+                synchronizeBillingDateLimits(
+                    billingStartDateWrapper,
+                    billingEndDateWrapper
+                );
             }
         );
 
