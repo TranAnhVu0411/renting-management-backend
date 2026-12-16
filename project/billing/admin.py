@@ -23,14 +23,17 @@ class TenancyBillingForm(forms.ModelForm):
         self.fields["billing_month"].input_formats = [
             "%Y-%m-%d",
         ]
-        self.fields["billing_month"].widget.attrs.update(
+        tenancy_widget = self.fields["tenancy"].widget
+        tenancy_widget.widget.attrs.update(
             {
-                "data-tenancy-billing-start-date-url": reverse(
+                "data-tenancy-detail-url": reverse(
                     "contracts:tenancy-detail",
                     kwargs={"pk": "00000000-0000-0000-0000-000000000000"},
                 )
             }
         )
+        print(self.fields["tenancy"].widget.attrs)
+        print(type(self.fields["tenancy"].widget))
 
     class Media:
         js = ("billing/js/tenancy_billing_form.js",)

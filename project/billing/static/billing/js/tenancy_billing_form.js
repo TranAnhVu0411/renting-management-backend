@@ -241,9 +241,7 @@
             billingEndDateWrapper,
         } = elements;
 
-        const urlTemplate = billingMonthInput.dataset
-            .tenancyBillingStartDateUrl;
-
+        const urlTemplate = tenancyInput.dataset.tenancyDetailUrl;
         if (!urlTemplate) {
             console.error(
                 "Missing billing start date API URL."
