@@ -24,6 +24,7 @@ urlpatterns = [
     path("_allauth/", include("allauth.headless.urls")),
     path("api/properties/", include("properties.urls")),
     path("api/contracts/", include("contracts.urls")),
+    path("api/billings/", include("billing.urls")),
 ] + i18n_patterns(
     path("admin/", admin.site.urls),
 )
